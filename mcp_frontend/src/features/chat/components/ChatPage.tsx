@@ -15,6 +15,31 @@ interface Message {
   timestamp: Date;
 }
 
+const INLINE_MARKDOWN_RE = /(\*\*[^*\n]+?\*\*|`[^`\n]+?`)/g;
+
+function renderFormattedMessage(text: string): React.ReactNode[] {
+  return text.split(INLINE_MARKDOWN_RE).map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-extrabold text-[#16202A]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1 py-0.5 rounded bg-[#DCE3EA] text-[#253341] font-mono text-[11px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
 function ChatPage(): React.ReactElement {
   const [text, setText] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -192,8 +217,12 @@ function ChatPage(): React.ReactElement {
                     : 'bg-[#F5F9F5] text-[#253341] border-[#BCC7D2] rounded-bl-xs'
                     }`}
                 >
-                  <p className="text-xs sm:text-sm leading-relaxed font-extrabold whitespace-pre-wrap">
-                    {msg.text}
+                  <p
+                    className={`text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
+                      msg.sender === 'user' ? 'font-extrabold' : 'font-medium'
+                    }`}
+                  >
+                    {msg.sender === 'ai' ? renderFormattedMessage(msg.text) : msg.text}
                   </p>
                   {msg.sender === 'ai' && msg.data && renderAnalyticsData(msg.data)}
                 </div>
